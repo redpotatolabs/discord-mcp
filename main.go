@@ -35,6 +35,9 @@ func main() {
 		fmt.Println(version)
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "lockdown" {
+		os.Exit(runLockdown(os.Args[2:], os.Stdout, os.Stderr))
+	}
 	if err := run(); err != nil {
 		log.Fatalf("discord-mcp: %v", err)
 	}
