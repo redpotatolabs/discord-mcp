@@ -71,6 +71,22 @@ Setup:
 
 Events only arrive while such a session is running; messages sent while none is are not replayed. Every running server process with watching on receives every event, so enable it in one session at a time.
 
+## Emergency lockdown
+
+`discord-mcp lockdown lock|unlock|status` turns a guild read-only and puts it back. It is a command line tool, not an MCP tool, so a model cannot trigger it by itself.
+
+```
+discord-mcp lockdown lock   -guild ID -keep-user ID[,ID] -keep-role ID[,ID] [-category ID[,ID]] [-dry-run]
+discord-mcp lockdown status -guild ID
+discord-mcp lockdown unlock -guild ID
+```
+
+- `lock` first saves every channel's permission overwrites to a snapshot file, then denies sending, reactions, threads, voice and application commands to everyone except the kept users and roles. It also fixes channels whose own overwrites would allow posting. It refuses to run without at least one kept user or role, and when a snapshot already exists.
+- `unlock` restores each channel from the snapshot, reads it back to check, and archives the snapshot. Channels created after the lock are reported and left alone.
+- The snapshot is `<user config dir>/discord-mcp/lockdown/lockdown-<guild>.json` (mode 0600), or `-state-dir`. Keep it somewhere durable: it is the only way back. It contains channel and role IDs but no tokens.
+- Roles with the Administrator permission and the guild owner bypass channel overwrites, so lock reports such roles but cannot restrict them.
+- The bot needs Manage Roles (or Administrator) to change overwrites. `-category` limits a run to categories and their channels, for testing.
+
 ## Safety model
 
 - **Guild allowlist.** Every request is checked against the allowlist before it is sent. For channel, thread, webhook and invite IDs, the server first looks up which guild owns the ID (and caches the answer). DM channels are blocked, except through `send_dm` and `read_dm`, which first check that the other user is a member of an allowed guild (`read_dm` only ever reads the bot's own DM with that user). Writes to routes that don't belong to a guild are blocked.
